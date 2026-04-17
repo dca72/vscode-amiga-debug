@@ -17,8 +17,15 @@ const integerFormat = new Intl.NumberFormat(undefined, {
 
 import { randomBytes } from 'crypto';
 import { ISourceLocation } from './client/location-mapping';
-import { Lens, LensData } from './client/types';
+import { ISetDisplayUnitMessage, Lens, LensData } from './client/types';
 import { normalize } from 'path';
+
+const timeDisplayUnitKey = 'profile.displayUnit.time';
+const sizeDisplayUnitKey = 'profile.displayUnit.size';
+const defaultDisplayUnits = {
+	time: 'PercentFrame',
+	size: 'Bytes'
+};
 
 export const bundlePage = (webview: vscode.Webview, title: string, extensionPath: vscode.Uri, constants: { [key: string]: unknown }) => {
 	const nonce = randomBytes(16).toString('hex');
@@ -92,10 +99,15 @@ export class ProfileEditorProvider implements vscode.CustomReadonlyEditorProvide
 	}
 
 	private updateWebview(document: ProfileDocument, webview: vscode.Webview) {
+		const displayUnits = {
+			time: this.context.globalState.get<string>(timeDisplayUnitKey, defaultDisplayUnits.time),
+			size: this.context.globalState.get<string>(sizeDisplayUnitKey, defaultDisplayUnits.size)
+		};
 		webview.html = bundlePage(webview, document.uri.fsPath, vscode.Uri.file(this.context.extensionPath), { 
 			PROFILES: [],
 			MODELS: [], 
-			PROFILE_URL: webview.asWebviewUri(document.uri).toString() 
+			PROFILE_URL: webview.asWebviewUri(document.uri).toString(),
+			DEFAULT_DISPLAY_UNITS: displayUnits
 		});
 	}
 
@@ -118,6 +130,9 @@ export class ProfileEditorProvider implements vscode.CustomReadonlyEditorProvide
 			case 'setCodeLenses':
 				this.lenses.registerLenses(this.createLensCollection(message.lenses));
 				return;
+			case 'setDisplayUnit':
+				this.storeDisplayUnit(message);
+				return;
 			case 'error':
 				void vscode.window.showErrorMessage(message.text, { modal: true });
 				return;
@@ -134,6 +149,11 @@ export class ProfileEditorProvider implements vscode.CustomReadonlyEditorProvide
 				this.updateWebview(document, webviewPanel.webview);
 			}, 500));
 		});
+	}
+
+	private storeDisplayUnit(message: ISetDisplayUnitMessage) {
+		const key = message.displayUnitType === 'time' ? timeDisplayUnitKey : sizeDisplayUnitKey;
+		void this.context.globalState.update(key, message.displayUnit);
 	}
 
 	private createLensCollection(lenses: Lens[]) {

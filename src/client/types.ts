@@ -127,9 +127,15 @@ export interface ISetCodeLenses {
 	lenses: Lens[];
 }
 
+export interface ISetDisplayUnitMessage {
+	type: 'setDisplayUnit';
+	displayUnitType: 'time' | 'size';
+	displayUnit: string;
+}
+
 export interface IErrorMessage {
 	type: 'error';
 	text: string;
 }
 
-export type Message = IOpenDocumentMessage | ISetCodeLenses | IErrorMessage;
+export type Message = IOpenDocumentMessage | ISetCodeLenses | ISetDisplayUnitMessage | IErrorMessage;

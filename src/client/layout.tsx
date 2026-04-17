@@ -9,8 +9,10 @@ import styles from './layout.module.css';
 
 import { IProfileModel, buildModel } from './model';
 import { ICpuProfileRaw } from './types';
+import { ISetDisplayUnitMessage } from './types';
 declare const MODELS: IProfileModel[];
 declare let PROFILES: ICpuProfileRaw[];
+declare const DEFAULT_DISPLAY_UNITS: { time?: string; size?: string };
 
 import { DisplayUnit, DisplayUnitType } from './display';
 import { UnitSelect } from './unit-select';
@@ -34,6 +36,7 @@ import { CustomRegsView } from './debugger/customregs';
 import { dmaTypes, DmaTypes, DmaSubTypes, GetBlitCycles } from './dma';
 import { ObjdumpView } from './objdump';
 import { MemoryView } from './debugger/memory';
+import { VsCodeApi } from './vscodeApi';
 
 /*
 // https://github.com/ticlo/rc-dock/issues/161
@@ -60,11 +63,37 @@ const defaultLayout: LayoutData = {
 export const CpuProfileLayout: FunctionComponent<{
 	numFramesLoaded: number;
 }> = ({ numFramesLoaded = 1 }) => {
+	const amigaProfile = !!MODELS[0].amiga;
+	const getInitialDisplayUnit = () => {
+		const fallback = amigaProfile ? DisplayUnit.PercentFrame : DisplayUnit.Bytes;
+		const unitName = amigaProfile ? DEFAULT_DISPLAY_UNITS?.time : DEFAULT_DISPLAY_UNITS?.size;
+		if (typeof unitName !== 'string')
+			return fallback;
+
+		const displayUnit = DisplayUnit[unitName as keyof typeof DisplayUnit];
+		if (typeof displayUnit !== 'number')
+			return fallback;
+
+		const validUnits = amigaProfile
+			? [DisplayUnit.Microseconds, DisplayUnit.Cycles, DisplayUnit.Lines, DisplayUnit.PercentFrame]
+			: [DisplayUnit.Bytes, DisplayUnit.BytesHex, DisplayUnit.Percent];
+		return validUnits.includes(displayUnit) ? displayUnit : fallback;
+	};
+
 	const [frame, setFrame] = useState(0);
 	const [regex, setRegex] = useState(false);
 	const [caseSensitive, setCaseSensitive] = useState(false);
 	const [text, setFilter] = useState('');
-	const [displayUnit, setDisplayUnit] = useState<DisplayUnit>(MODELS[0].amiga ? DisplayUnit.PercentFrame : DisplayUnit.Bytes);
+	const [displayUnit, setDisplayUnit] = useState<DisplayUnit>(() => getInitialDisplayUnit());
+
+	const onDisplayUnitChange = useCallback((value: DisplayUnit) => {
+		setDisplayUnit(value);
+		VsCodeApi.postMessage<ISetDisplayUnitMessage>({
+			type: 'setDisplayUnit',
+			displayUnitType: amigaProfile ? 'time' : 'size',
+			displayUnit: DisplayUnit[value]
+		});
+	}, [amigaProfile, setDisplayUnit]);
 
 	const filter: IRichFilter = useMemo(() => ({ text, caseSensitive, regex }), [text, caseSensitive, regex]);
 
@@ -191,7 +220,7 @@ export const CpuProfileLayout: FunctionComponent<{
 						foot={<>
 							<ToggleButton icon={CaseSensitive} label="Match Case" checked={caseSensitive} onChange={setCaseSensitive} />
 							<ToggleButton icon={Regex} label="Use Regular Expression" checked={regex} onChange={setRegex} />
-							<UnitSelect value={displayUnit} type={MODELS[0].amiga ? DisplayUnitType.Time : DisplayUnitType.Size} onChange={setDisplayUnit} />
+							<UnitSelect value={displayUnit} type={amigaProfile ? DisplayUnitType.Time : DisplayUnitType.Size} onChange={onDisplayUnitChange} />
 						</>}
 					/>
 				</div>
