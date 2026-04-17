@@ -915,12 +915,11 @@ export class AmigaDebugSession extends LoggingDebugSession {
 					await profiler.profileTimeSplit(tmp, profileFile, disasm, (curFrame: number, numFrames: number) => {
 						progress.report({ increment: 50 / numFrames, message: `Writing frame ${curFrame + 1} of ${numFrames}`});
 					});
+					await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tmp + "-00.amigaprofile"), { preview: false } as vscode.TextDocumentShowOptions);
 				} else {
 					fs.writeFileSync(tmp + ".amigaprofile", profiler.profileTime(profileFile, disasm));
+					await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tmp + ".amigaprofile"), { preview: false } as vscode.TextDocumentShowOptions);
 				}
-
-				// open output
-				await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tmp + ".amigaprofile"), { preview: false } as vscode.TextDocumentShowOptions);
 				this.miDebugger.off('msg', debuggerProgress);
 			});
 			this.sendResponse(response);

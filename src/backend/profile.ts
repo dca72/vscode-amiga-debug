@@ -626,10 +626,10 @@ export class Profiler {
 		};
 		const writeFile = util.promisify(fs.writeFile);
 		callback(0, out.numFrames);
-		await writeFile(`${path}.amigaprofile`, JSON.stringify(out));
+		await writeFile(`${path}-00.amigaprofile`, JSON.stringify(out));
 		for(let i = 0; i < frames.length; i++) {
 			callback(i + 1, out.numFrames);
-			await writeFile(`${path}_${(i+1).toString().padStart(2, '0')}.amigaprofile`, JSON.stringify(frames[i]));
+			await writeFile(`${path}-${(i+1).toString().padStart(2, '0')}.amigaprofile`, JSON.stringify(frames[i]));
 		}
 	}
 

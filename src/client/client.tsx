@@ -110,7 +110,12 @@ async function Profiler() {
 			console.time('extra frames');
 			const split = obj as IAmigaProfileSplit;
 			for(let i = 1; i < split.numFrames; i++) {
-				const url = PROFILE_URL.replace('.amigaprofile', `_${i.toString().padStart(2, '0')}.amigaprofile`);
+				const suffix = `-${i.toString().padStart(2, '0')}.amigaprofile`;
+				const url = PROFILE_URL.endsWith('-00.amigaprofile')
+					? PROFILE_URL.replace(/-00\.amigaprofile$/, suffix)
+					: PROFILE_URL.endsWith('_00.amigaprofile')
+						? PROFILE_URL.replace(/_00\.amigaprofile$/, `_${i.toString().padStart(2, '0')}.amigaprofile`)
+						: PROFILE_URL.replace('.amigaprofile', `_${i.toString().padStart(2, '0')}.amigaprofile`);
 				console.time('fetch');
 				const response = await fetch(url);
 				console.timeEnd('fetch');
