@@ -23,6 +23,7 @@ import { SourceMap, Profiler } from './backend/profile';
 import { ObjdumpEditorProvider } from './objdump_editor_provider';
 import { SavestateEditorProvider } from './savestate_editor_provider';
 import { hexFormat } from './utils';
+import { getProfileOutputDir } from './profile_paths';
 import { DebugProtocol } from 'vscode-debugprotocol';
 import { DisassembledMemoryProvider } from './disassembled_memory_provider';
 import { CountCodeLensProvider } from './counts_codelens_provider';
@@ -393,15 +394,17 @@ class AmigaDebugExtension {
 
 	private cleanTemp() {
 		const regex = /[.]amigaprofile$/;
-		const p = os.tmpdir();
 		let count = 0, size = 0;
-		fs.readdirSync(p)
-		.filter(f => regex.test(f))
-		.map(f => {
-			size += fs.statSync(path.join(p, f)).size;
-			count++;
-			fs.unlinkSync(path.join(p, f));
-		});
+		const dirs = new Set([os.tmpdir(), getProfileOutputDir()]);
+		for (const dir of dirs) {
+			fs.readdirSync(dir)
+			.filter(f => regex.test(f))
+			.map(f => {
+				size += fs.statSync(path.join(dir, f)).size;
+				count++;
+				fs.unlinkSync(path.join(dir, f));
+			});
+		}
 		void vscode.window.showInformationMessage(`Cleaned ${(size / 1024. / 1024.)|0}MB in ${count} files`);
 	}
 
@@ -436,9 +439,9 @@ class AmigaDebugExtension {
 			const symbolTable = new SymbolTable(path.join(this.binPath, 'opt/bin/m68k-amiga-elf-objdump'), uri.fsPath);
 			const sourceMap = new SourceMap(path.join(this.binPath, 'opt/bin/m68k-amiga-elf-addr2line'), uri.fsPath, symbolTable);
 			const profiler = new Profiler(sourceMap, symbolTable);
-			const tmp = path.join(os.tmpdir(), `${path.basename(uri.fsPath)}.size.amigaprofile`);
-			fs.writeFileSync(tmp, profiler.profileSize(path.join(this.binPath, 'opt/bin/m68k-amiga-elf-objdump'), uri.fsPath));
-			await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tmp), { preview: false } as vscode.TextDocumentShowOptions);
+			const outFile = path.join(getProfileOutputDir(), `${path.basename(uri.fsPath)}.size.amigaprofile`);
+			fs.writeFileSync(outFile, profiler.profileSize(path.join(this.binPath, 'opt/bin/m68k-amiga-elf-objdump'), uri.fsPath));
+			await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(outFile), { preview: false } as vscode.TextDocumentShowOptions);
 		} catch(error) {
 			void vscode.window.showErrorMessage(`Error during size profiling: ${(error as Error).message}`);
 		}

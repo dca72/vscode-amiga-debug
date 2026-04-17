@@ -8,6 +8,7 @@ import { bundlePage } from './profile_editor_provider';
 import { UssFile } from './backend/savestate';
 import { ProfileFile, Profiler } from './backend/profile';
 import { MI2 } from './backend/mi2';
+import { getProfileOutputDir } from './profile_paths';
 
 // global debug switch
 const DEBUG = false;
@@ -197,10 +198,11 @@ class SavestateDocument implements vscode.CustomDocument {
 				const profiler = new Profiler(null, null);
 				progress.report({ message: 'Writing profile...'});
 				const writeFile = util.promisify(fs.writeFile);
-				await writeFile(tmp + ".amigaprofile", profiler.profileSavestate(profileFile));
+				const outFile = path.join(getProfileOutputDir(), path.basename(tmp) + ".amigaprofile");
+				await writeFile(outFile, profiler.profileSavestate(profileFile));
 
 				// open output
-				void vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tmp + ".amigaprofile"), { preview: false } as vscode.TextDocumentShowOptions);
+				void vscode.commands.executeCommand("vscode.open", vscode.Uri.file(outFile), { preview: false } as vscode.TextDocumentShowOptions);
 				void this.miDebugger.continue(this.currentThreadId);
 			});
 		});

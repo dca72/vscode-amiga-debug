@@ -90,7 +90,7 @@
 			{
 				"category": "Amiga",
 				"command": "amiga.cleanTemp",
-				"title": "Clean Temp Files"
+				"title": "Clean Profile Files"
 			},
 			{
 				"category": "Amiga",
@@ -540,11 +540,16 @@
 						"type": "string",
 						"default": "c:/amiga/KICK31.rom",
 						"description": "Path to the Kickstart ROM for A4000 models."
+					},
+					"amiga.profileOutputPath": {
+						"type": "string",
+						"default": "amigaprofile",
+						"description": "Folder for profiler output files. Relative paths are resolved from the workspace folder, or from the temp directory if no workspace is open. Set to an empty string to write directly to the temp directory."
+					}
 					}
 				}
-			}
-		]
-	},
+			]
+		},
 	"scripts": {
 		"vscode:prepublish": "webpack --mode=production",
 		"compile": "webpack --mode=development",

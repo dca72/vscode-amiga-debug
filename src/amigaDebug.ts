@@ -19,6 +19,7 @@ import { SymbolTable } from './backend/symbols';
 import { Kickstart } from './kickstart';
 import { DisassemblyInstruction, Section, SourceLineWithDisassembly, SymbolInformation, SymbolScope } from './symbols';
 import { hexFormat } from './utils';
+import { getProfileOutputDir } from './profile_paths';
 import { dirname } from 'path';
 
 // global debug switch
@@ -911,16 +912,17 @@ export class AmigaDebugSession extends LoggingDebugSession {
 
 				progress.report({ message: 'Writing profile...'});
 				const disasm = Disassemble(objdumpPath, this.args.program + ".elf");
+				const outBase = path.join(getProfileOutputDir(), path.basename(tmp));
 				if(numFrames > 1) {
-					await profiler.profileTimeSplit(tmp, profileFile, disasm, (curFrame: number, numFrames: number) => {
+					await profiler.profileTimeSplit(outBase, profileFile, disasm, (curFrame: number, numFrames: number) => {
 						progress.report({ increment: 50 / numFrames, message: `Writing frame ${curFrame + 1} of ${numFrames}`});
 					});
 				} else {
-					fs.writeFileSync(tmp + ".amigaprofile", profiler.profileTime(profileFile, disasm));
+					fs.writeFileSync(outBase + ".amigaprofile", profiler.profileTime(profileFile, disasm));
 				}
 
 				// open output
-				await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(tmp + ".amigaprofile"), { preview: false } as vscode.TextDocumentShowOptions);
+				await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(outBase + ".amigaprofile"), { preview: false } as vscode.TextDocumentShowOptions);
 				this.miDebugger.off('msg', debuggerProgress);
 			});
 			this.sendResponse(response);
